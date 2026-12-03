@@ -10,11 +10,39 @@ namespace SofaTap;
 
 public static class NetworkAddresses
 {
-    public static string[] LocalIPv4() => NetworkInterface.GetAllNetworkInterfaces()
-        .Where(adapter => adapter.OperationalStatus == OperationalStatus.Up && adapter.NetworkInterfaceType != NetworkInterfaceType.Loopback)
-        .SelectMany(adapter => adapter.GetIPProperties().UnicastAddresses)
-        .Where(address => address.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(address.Address))
-        .Select(address => address.Address.ToString()).Distinct().OrderBy(address => address.StartsWith("192.168.", StringComparison.Ordinal) ? 0 : 1).ToArray();
+    public static string[] LocalIPv4() => Snapshot().All;
+
+    /// <summary>All up, non-loopback IPv4 addresses, plus the subset on host-only virtual switches.</summary>
+    internal static (string[] All, string[] VirtualSwitch) Snapshot()
+    {
+        var adapters = NetworkInterface.GetAllNetworkInterfaces()
+            .Where(adapter => adapter.OperationalStatus == OperationalStatus.Up && adapter.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+            .Select(adapter => (Properties: adapter.GetIPProperties(), Virtual: IsHostOnlyVirtualSwitch(adapter))).ToArray();
+        string[] Addresses(IEnumerable<IPInterfaceProperties> properties) => properties
+            .SelectMany(property => property.UnicastAddresses)
+            .Where(address => address.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(address.Address))
+            .Select(address => address.Address.ToString()).Distinct().OrderBy(address => address.StartsWith("192.168.", StringComparison.Ordinal) ? 0 : 1).ToArray();
+        return (Addresses(adapters.Select(adapter => adapter.Properties)),
+            Addresses(adapters.Where(adapter => adapter.Virtual).Select(adapter => adapter.Properties)));
+    }
+
+    // Hyper-V's Default Switch and WSL use "Hyper-V Virtual Ethernet Adapter"
+    // and get a new private address on every Windows boot. Only gateway-less
+    // ones count: an external Hyper-V switch carries the real LAN and has a
+    // gateway. A gateway-less physical LAN is never treated as virtual.
+    private static readonly string[] VirtualSwitchDescriptions =
+        ["Hyper-V Virtual Ethernet", "VirtualBox Host-Only", "VMware Virtual Ethernet"];
+
+    private static bool IsHostOnlyVirtualSwitch(NetworkInterface adapter)
+    {
+        try
+        {
+            return VirtualSwitchDescriptions.Any(name => adapter.Description.Contains(name, StringComparison.OrdinalIgnoreCase))
+                && !adapter.GetIPProperties().GatewayAddresses.Any(gateway =>
+                    gateway.Address.AddressFamily == AddressFamily.InterNetwork && !gateway.Address.Equals(IPAddress.Any));
+        }
+        catch (Exception exception) when (exception is PlatformNotSupportedException or NetworkInformationException) { return false; }
+    }
 }
 
 public sealed class Credentials : IDisposable
@@ -30,9 +58,17 @@ public sealed class Credentials : IDisposable
     { Token = token; Certificate = certificate; _lock = fileLock; }
     public static string DefaultDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SofaTap");
 
-    public static Credentials LoadOrCreate(string directory) => LoadOrCreate(directory, NetworkAddresses.LocalIPv4());
+    public static Credentials LoadOrCreate(string directory)
+    {
+        var (all, virtualSwitch) = NetworkAddresses.Snapshot();
+        return LoadOrCreate(directory, all, virtualSwitch);
+    }
 
-    internal static Credentials LoadOrCreate(string directory, IReadOnlyCollection<string> localAddresses)
+    internal static Credentials LoadOrCreate(string directory, IReadOnlyCollection<string> localAddresses) =>
+        LoadOrCreate(directory, localAddresses, []);
+
+    /// <param name="virtualSwitchAddresses">The subset of <paramref name="localAddresses"/> on host-only virtual switches.</param>
+    internal static Credentials LoadOrCreate(string directory, IReadOnlyCollection<string> localAddresses, IReadOnlyCollection<string> virtualSwitchAddresses)
     {
         Directory.CreateDirectory(directory);
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
@@ -65,8 +101,16 @@ public sealed class Credentials : IDisposable
                 // A replacement address still needs a new certificate even when
                 // another address, such as a stable VPN endpoint, remains present.
                 // NativeState advertises only addresses covered by this certificate.
-                var hasNewAddress = currentIPs.Any(address => !certificateIPs.Contains(address));
-                var networkChanged = hasNewAddress && (certificateIPs.Count == 0
+                var newAddresses = currentIPs.Where(address => !certificateIPs.Contains(address)).ToArray();
+                // Host-only virtual switches (Hyper-V Default Switch, WSL) get a
+                // fresh private address on every Windows boot. While a certified
+                // non-virtual address is still present, that churn is not a
+                // network move: keep the pairing. The new virtual address stays
+                // uncertified, so it is never advertised.
+                var virtualIPs = virtualSwitchAddresses.ToHashSet(StringComparer.Ordinal);
+                var onlyVirtualChurn = currentIPs.Any(address => certificateIPs.Contains(address) && !virtualIPs.Contains(address))
+                    && newAddresses.All(virtualIPs.Contains);
+                var networkChanged = newAddresses.Length > 0 && !onlyVirtualChurn && (certificateIPs.Count == 0
                     || certificateIPs.Any(address => !currentIPs.Contains(address)));
                 if (!loaded.HasPrivateKey || loaded.NotAfter.ToUniversalTime() < DateTime.UtcNow.AddDays(30)
                     || loaded.NotAfter.ToUniversalTime() - loaded.NotBefore.ToUniversalTime() > TimeSpan.FromDays(366)
