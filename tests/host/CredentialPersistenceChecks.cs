@@ -75,6 +75,37 @@ internal static class CredentialPersistenceChecks
                 check(credentials.CertificateIPv4.Contains(homeAddress),
                     "first online certificate covers the endpoint for strict TLS validation");
             }
+
+            // Issue #47: a Hyper-V/WSL virtual switch has no gateway and gets a
+            // new private address after each Windows reboot.
+            const string bootOneSwitchAddress = "198.51.100.40";
+            const string bootTwoSwitchAddress = "198.51.100.41";
+            var rebootDirectory = Path.Combine(directory, "virtual-switch-reboot");
+            using (var credentials = Credentials.LoadOrCreate(rebootDirectory, [homeAddress, bootOneSwitchAddress], [homeAddress]))
+            {
+                token = credentials.Token; fingerprint = credentials.Fingerprint;
+            }
+            persisted = File.ReadAllBytes(Path.Combine(rebootDirectory, "pairing.dat"));
+            using (var credentials = Credentials.LoadOrCreate(rebootDirectory, [homeAddress, bootTwoSwitchAddress], [homeAddress]))
+            {
+                check(credentials.Token == token && credentials.Fingerprint == fingerprint,
+                    "reboot that only renumbers a gateway-less virtual switch keeps the pairing");
+                check(!credentials.CertificateIPv4.Contains(bootTwoSwitchAddress),
+                    "renumbered virtual switch address stays uncertified");
+            }
+            check(File.ReadAllBytes(Path.Combine(rebootDirectory, "pairing.dat")).AsSpan().SequenceEqual(persisted),
+                "virtual switch renumbering does not rewrite the stored pairing profile");
+            using (var credentials = Credentials.LoadOrCreate(rebootDirectory, [replacementHomeAddress, bootTwoSwitchAddress], [replacementHomeAddress]))
+            {
+                check(credentials.Token != token && credentials.Fingerprint != fingerprint,
+                    "a new gateway-backed home address still rotates credentials");
+                check(credentials.CertificateIPv4.Contains(replacementHomeAddress) && !credentials.CertificateIPv4.Contains(homeAddress),
+                    "rotated certificate covers the new home address");
+                token = credentials.Token; fingerprint = credentials.Fingerprint;
+            }
+            using (var credentials = Credentials.LoadOrCreate(rebootDirectory, [homeAddress, bootOneSwitchAddress], [homeAddress]))
+                check(credentials.Token != token && credentials.Fingerprint != fingerprint,
+                    "losing every certified gateway address still rotates despite virtual churn");
         }
         finally { Directory.Delete(directory, true); }
     }
