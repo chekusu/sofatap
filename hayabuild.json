@@ -1,4 +1,7 @@
 {
+  "checks": [
+    {"name": "ios", "pool": "heavy", "timeoutMinutes": 45, "command": "xcodebuild build -project ios/SofaTap.xcodeproj -scheme \"SofaTap\" -configuration Debug -destination \"generic/platform=iOS Simulator\" -derivedDataPath \"$CI_DERIVED_DATA\" -quiet CODE_SIGNING_ALLOWED=NO"}
+  ],
   "preview": {
     "scheme": "SofaTap", "project": "ios/SofaTap.xcodeproj", "paths": ["ios/SofaTap/**", "ios/SofaTap.xcodeproj/**", "hayabuild.json"],
     "appearances": ["light", "dark"], "waitSeconds": 5,
