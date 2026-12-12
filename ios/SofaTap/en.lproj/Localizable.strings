@@ -506,3 +506,18 @@
 "松手取消" = "Lift to cancel";
 "轻点发送，左右滑动查看更多" = "Tap to send, swipe for more";
 "左右分区双击，长按快捷键，双击按住拖动。" = "Split double tap, long press for shortcuts, double-tap-hold to drag.";
+
+/* Onboarding */
+"坐在沙发上，" = "Sit back.";
+"也能操控电脑。" = "Take control.";
+"用 iPhone 当触控板和键盘，选电影、搜片名都不用起身。" = "Turn your iPhone into a trackpad and keyboard for your computer.";
+"滑动移动光标，" = "Slide to move.";
+"轻点就是单击。" = "Tap to click.";
+"在上方的触控板上试试。这里只是练习，不会操作电脑。" = "Try it on the trackpad above. You can practice here without a connection.";
+"连接你的电脑" = "Pair your computer";
+"在电脑上打开 sofatap.app，安装并启动接收器。让两台设备连上同一网络，再扫描电脑上的二维码。" = "Install and open the receiver from sofatap.app on your computer. Connect both devices to the same network, then scan the code.";
+"跳过" = "Skip";
+"重新查看入门介绍" = "Replay introduction";
+"上一步" = "Back";
+"试试手势" = "Try the gestures";
+"第 %1$lld 页，共 %2$lld 页" = "Page %1$lld of %2$lld";

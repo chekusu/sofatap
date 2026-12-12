@@ -502,3 +502,18 @@
 "松手取消" = "Angkat untuk membatalkan";
 "轻点发送，左右滑动查看更多" = "Ketuk untuk mengirim, geser untuk melihat lainnya";
 "左右分区双击，长按快捷键，双击按住拖动。" = "Ketuk dua kali per sisi, tekan lama untuk pintasan, ketuk dua kali lalu tahan untuk menyeret.";
+
+/* Onboarding */
+"坐在沙发上，" = "Duduk santai.";
+"也能操控电脑。" = "Pegang kendali.";
+"用 iPhone 当触控板和键盘，选电影、搜片名都不用起身。" = "Gunakan iPhone sebagai trackpad dan papan ketik komputer Anda.";
+"滑动移动光标，" = "Geser penunjuk.";
+"轻点就是单击。" = "Ketuk untuk klik.";
+"在上方的触控板上试试。这里只是练习，不会操作电脑。" = "Coba trackpad di atas. Anda bisa berlatih tanpa terhubung ke komputer.";
+"连接你的电脑" = "Pasangkan komputer";
+"在电脑上打开 sofatap.app，安装并启动接收器。让两台设备连上同一网络，再扫描电脑上的二维码。" = "Di komputer, instal penerima dari sofatap.app lalu buka. Hubungkan kedua perangkat ke jaringan yang sama, lalu pindai kode QR di komputer.";
+"跳过" = "Lewati";
+"重新查看入门介绍" = "Lihat pengenalan lagi";
+"上一步" = "Kembali";
+"试试手势" = "Coba gestur";
+"第 %1$lld 页，共 %2$lld 页" = "Halaman %1$lld dari %2$lld";

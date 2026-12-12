@@ -2,14 +2,6 @@ import SwiftUI
 import UIKit
 
 struct RemoteView: View {
-    // Xcode uses the asset catalog; the direct compiler fallback bundles the
-    // same PNG as a resource, which SwiftUI's named-image lookup does not read.
-    private static let brandImage: UIImage = {
-        if let image = UIImage(named: "BrandMark") { return image }
-        if let path = Bundle.main.path(forResource: "BrandMark", ofType: "png"),
-           let image = UIImage(contentsOfFile: path) { return image }
-        return UIImage(systemName: "sofa.fill") ?? UIImage()
-    }()
     @ObservedObject var model: ControllerModel
     @ObservedObject private var unlock: ComputerUnlockController
     init(model: ControllerModel) {
@@ -30,7 +22,14 @@ struct RemoteView: View {
     @StateObject private var tv: WebOSTVController
     @StateObject private var androidTV: AndroidTVController
     @State private var androidSelected: Bool
-    @State private var pairingSheet = false
+    private enum PairingDestination: Hashable, Identifiable {
+        case devices, scanner
+        var id: Self { self }
+    }
+    @State private var pairingDestination: PairingDestination?
+    private var pairingSheet: Bool { pairingDestination != nil }
+    @AppStorage("sofatap.didFinishOnboarding") private var didFinishOnboarding = false
+    @State private var onboardingVisible: Bool?
     @State private var tvRemoteSetupSheet = false
     @State private var tvDirectionSheet = false
     @State private var tvKeyboardFocused = false
@@ -81,7 +80,7 @@ struct RemoteView: View {
     private var tvNavigationSelected: Bool { androidTVSelected && tvMode == .navigation }
     private var currentStatusTitle: String { androidTVSelected ? androidTV.title : televisionSelected ? tv.title : model.statusTitle }
     private var inputSessionAvailable: Bool {
-        scenePhase == .active && !pairingSheet && !guideSheet && !gestureSettingsSheet && !volumeSheet &&
+        scenePhase == .active && !showsOnboarding && !pairingSheet && !guideSheet && !gestureSettingsSheet && !volumeSheet &&
         !tvRemoteSetupSheet && !showingSpeechError && !resendAlert && !clearAlert
     }
     // The direction sheet contains TV controls; keep its session available while
@@ -129,6 +128,37 @@ struct RemoteView: View {
 
     var body: some View { dictationEvents }
 
+    private var hasSavedDevices: Bool {
+        !model.savedDevices.isEmpty || !tv.savedDevices.isEmpty || !androidTV.savedDevices.isEmpty
+    }
+
+    private var showsOnboarding: Bool {
+        if let onboardingVisible { return onboardingVisible }
+#if targetEnvironment(simulator)
+        if model.demo { return ProcessInfo.processInfo.arguments.contains("--demo-onboarding") }
+#endif
+        // A failed Keychain read is not evidence of a new installation.
+        return !model.demo && !didFinishOnboarding && !hasSavedDevices &&
+            model.pairingError == nil && tv.managementError == nil && androidTV.managementError == nil
+    }
+
+    private func finishOnboarding() {
+        onboardingVisible = false
+        if !model.demo { didFinishOnboarding = true }
+    }
+
+    private var rootContent: some View {
+        ZStack {
+            if showsOnboarding {
+                SofatapOnboardingView(onSkip: finishOnboarding, onScan: { pairingDestination = .scanner },
+                                      isCovered: pairingSheet)
+            } else {
+                layout
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: showsOnboarding)
+    }
+
     // Keep each opaque view expression small enough for the CI Swift compiler.
     // The modifier order remains layout -> presentation -> lifecycle -> dictation.
     private var layout: some View {
@@ -161,22 +191,40 @@ struct RemoteView: View {
         .background(Palette.background)
     }
 
-    private var presentation: some View {
-        layout
-        .sheet(isPresented: $pairingSheet) {
+    @ViewBuilder private func pairingContent(_ destination: PairingDestination) -> some View {
+        switch destination {
+        case .devices:
             PairingView(model: model, tv: tv, androidTV: androidTV, selectAndroidTV: selectAndroidTelevision,
                         selectTV: selectTelevision, selectComputer: { selectComputer(reconnect: false) },
                         androidSelected: androidTVSelected, incomingLink: $incomingPairingLink)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+        case .scanner:
+            AddDeviceView(model: model, tv: tv, androidTV: androidTV, selectAndroidTV: selectAndroidTelevision,
+                          selectTV: selectTelevision, selectComputer: { selectComputer(reconnect: false) },
+                          incomingLink: $incomingPairingLink, finishPairing: {
+                              pairingDestination = nil
+                              finishOnboarding()
+                          }, requireNamingDecision: true)
+                .presentationDragIndicator(.visible)
         }
+    }
+
+    private var presentation: some View {
+        rootContent
+        .sheet(item: $pairingDestination, content: pairingContent)
         .sheet(isPresented: $tvRemoteSetupSheet) {
             AndroidTVRemoteSetupView(tv: androidTV).presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $tvDirectionSheet) {
             AndroidTVDirectionButtons(tv: androidTV).presentationDetents([.height(300)]).presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $guideSheet) { RemoteGuideView(configuration: gestureConfiguration, context: guideContext) }
+        .sheet(isPresented: $guideSheet) {
+            RemoteGuideView(configuration: gestureConfiguration, context: guideContext) {
+                onboardingVisible = true
+                guideSheet = false
+            }
+        }
         .sheet(isPresented: $volumeSheet) {
             SystemVolumeSheet(model: model)
                 .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
@@ -209,6 +257,12 @@ struct RemoteView: View {
     private var connectionEvents: some View {
         presentation
         .onAppear {
+            // Keep the current page through a scan. A computer can be saved
+            // before it authenticates or the user finishes naming it.
+            if onboardingVisible == nil {
+                onboardingVisible = showsOnboarding
+                if !model.demo && hasSavedDevices && !didFinishOnboarding { didFinishOnboarding = true }
+            }
             model.setPointerSpeed(gesturePreferences[.computer].pointerSpeed)
             model.becameActive()
 #if SOFATAP_TV_UI_TESTING
@@ -228,7 +282,9 @@ struct RemoteView: View {
             if model.demo {
                 gestureSettingsSheet = ProcessInfo.processInfo.arguments.contains("--demo-gestures")
                 guideSheet = ProcessInfo.processInfo.arguments.contains("--demo-guide")
-                pairingSheet = ProcessInfo.processInfo.arguments.contains("--demo-pairing") || ProcessInfo.processInfo.arguments.contains("--demo-add-device") || ProcessInfo.processInfo.arguments.contains("--demo-added-device")
+                if ProcessInfo.processInfo.arguments.contains("--demo-pairing") || ProcessInfo.processInfo.arguments.contains("--demo-add-device") || ProcessInfo.processInfo.arguments.contains("--demo-added-device") {
+                    pairingDestination = .devices
+                }
             }
 #endif
         }
@@ -237,7 +293,7 @@ struct RemoteView: View {
             // QR scans, pasted links and system links share one routing and
             // naming flow. Parsing happens before selecting any target.
             incomingPairingLink = url.absoluteString
-            pairingSheet = true
+            pairingDestination = showsOnboarding ? .scanner : .devices
         }
         .onChange(of: model.focusRevision) { _, _ in applyRemoteFocus() }
         .onChange(of: model.desktopControlEnabled) { _, enabled in
@@ -259,20 +315,20 @@ struct RemoteView: View {
         .onChange(of: androidTV.status?.tvControls?.editorEpoch) { old, new in
             guard androidTVSelected, scenePhase == .active else { return }
             tvWantsDictation = false
-            if new != nil && old != new && !pairingSheet && !guideSheet && !gestureSettingsSheet && !tvRemoteSetupSheet && !tvDirectionSheet {
+            if new != nil && old != new && interfaceAvailable {
                 composerVisible = true; tvKeyboardFocused = true
             } else if new == nil { tvKeyboardFocused = false }
         }
         .onChange(of: androidTV.phase) { _, phase in
             if androidTVSelected && phase != .ready { touchControl.cancel(); tvNavigationControl.cancel(); tvAuxiliaryControl.cancel() }
-            if androidTVSelected && phase == .ready && scenePhase == .active && !pairingSheet && !guideSheet && !gestureSettingsSheet && !tvRemoteSetupSheet { androidTV.resumeInput() }
+            if androidTVSelected && phase == .ready && inputSessionAvailable { androidTV.resumeInput() }
         }
         .onChange(of: androidTV.canControl) { _, available in
             if androidTVSelected && !available { touchControl.cancel(); tvNavigationControl.cancel(); tvAuxiliaryControl.cancel() }
         }
         .onChange(of: tv.phase) { _, phase in
             if televisionSelected && !androidTVSelected && phase != .ready { touchControl.cancel(); tvNavigationControl.cancel(); tvAuxiliaryControl.cancel() }
-            if televisionSelected && !androidTVSelected && phase == .ready && scenePhase == .active && !pairingSheet && !guideSheet && !gestureSettingsSheet { tv.resumeInput() }
+            if televisionSelected && !androidTVSelected && phase == .ready && inputSessionAvailable { tv.resumeInput() }
         }
     }
 
@@ -301,7 +357,7 @@ struct RemoteView: View {
         .onChange(of: tvRemoteSetupSheet) { _, shown in
             if shown { stopInteraction() } else { resumeCurrentInput() }
         }
-        .onChange(of: pairingSheet) { _, shown in
+        .onChange(of: pairingSheet || showsOnboarding) { _, shown in
             if shown { stopInteraction() }
             else { resumeCurrentInput() }
         }
@@ -323,7 +379,10 @@ struct RemoteView: View {
             if !model.demo { _ = preferences.save(to: .standard) }
         }
         .onChange(of: model.pairingError) { _, error in
-            if !televisionSelected && error != nil && !pairingSheet { stopInteraction(); pairingSheet = true }
+            if !televisionSelected && error != nil && !pairingSheet && !showsOnboarding {
+                stopInteraction()
+                pairingDestination = .devices
+            }
         }
         .onChange(of: dictation.errorMessage) { _, error in
             if error != nil { interruptTouch(); showingSpeechError = true }
@@ -392,10 +451,10 @@ struct RemoteView: View {
             Button {
                 stopInteraction()
                 UISelectionFeedbackGenerator().selectionChanged()
-                pairingSheet = true
+                pairingDestination = .devices
             } label: {
                 HStack(spacing: 9) {
-                    Image(uiImage: Self.brandImage)
+                    Image(uiImage: RemoteArtwork.brand)
                         .resizable().scaledToFit().frame(width: 38, height: 38)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     VStack(alignment: .leading, spacing: 4) {

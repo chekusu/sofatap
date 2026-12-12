@@ -66,7 +66,9 @@ sips -z 180 180 "$IOS_ROOT/SofaTap/Assets.xcassets/AppIcon.appiconset/AppIcon.pn
 sips -z 76 76 "$IOS_ROOT/SofaTap/Assets.xcassets/AppIcon.appiconset/AppIcon.png" --out "$APP_BUNDLE/AppIcon76x76~ipad.png" >/dev/null
 sips -z 152 152 "$IOS_ROOT/SofaTap/Assets.xcassets/AppIcon.appiconset/AppIcon.png" --out "$APP_BUNDLE/AppIcon76x76@2x~ipad.png" >/dev/null
 sips -z 167 167 "$IOS_ROOT/SofaTap/Assets.xcassets/AppIcon.appiconset/AppIcon.png" --out "$APP_BUNDLE/AppIcon83.5x83.5@2x~ipad.png" >/dev/null
-cp "$IOS_ROOT/SofaTap/Assets.xcassets/BrandMark.imageset/BrandMark.png" "$APP_BUNDLE/BrandMark.png"
+for asset in BrandMark WelcomeSofa WelcomeComputer; do
+  cp "$IOS_ROOT/SofaTap/Assets.xcassets/$asset.imageset/$asset.png" "$APP_BUNDLE/$asset.png"
+done
 cp "$IOS_ROOT/SofaTap/PrivacyInfo.xcprivacy" "$APP_BUNDLE/PrivacyInfo.xcprivacy"
 for localization in "$IOS_ROOT/SofaTap/"*.lproj; do
   [[ -d "$localization" ]] || continue
