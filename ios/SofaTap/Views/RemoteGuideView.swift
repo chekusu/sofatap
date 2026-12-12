@@ -4,6 +4,7 @@ import SwiftUI
 struct RemoteGuideView: View {
     let configuration: GestureConfiguration
     let context: DeviceGuideContext
+    let replayOnboarding: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var showPractice = false
 
@@ -38,6 +39,13 @@ struct RemoteGuideView: View {
                                   title: String(localized: "草稿与电脑退格"),
                                   detail: String(localized: "先选中电脑输入框。实时输入时退格会同步；草稿中的未发送文字先在手机上删除。清空本地草稿后，可用键盘退格删除电脑文字。框下的电脑退格按钮直接作用于电脑，不删除手机草稿。"))
                     }
+                    Button(action: replayOnboarding) {
+                        Label(String(localized: "重新查看入门介绍"), systemImage: "arrow.counterclockwise")
+                            .font(.subheadline.weight(.medium))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("replayOnboarding")
                     HStack {
                         Link(String(localized: "隐私政策"), destination: URL(string: "https://github.com/chekusu/sofatap/blob/main/PRIVACY.md")!)
                         Spacer()

@@ -12,6 +12,7 @@ struct AddDeviceView: View {
     let selectComputer: () -> Void
     @Binding var incomingLink: String?
     let finishPairing: () -> Void
+    var requireNamingDecision = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var attempt = PairingAttemptState()
@@ -20,6 +21,7 @@ struct AddDeviceView: View {
     @State private var error: String?
     @State private var cameraError: String?
     @State private var cameraID = UUID()
+    @State private var awaitingScanRequest = false
     @State private var showPaste = false
     @State private var pastedLink = ""
     @State private var showWebOS = false
@@ -88,7 +90,9 @@ struct AddDeviceView: View {
                 }
             }
             .onDisappear { cancelPending() }
-        }.tint(Palette.mint).preferredColorScheme(.dark)
+        }
+        .interactiveDismissDisabled(requireNamingDecision && addedDevice != nil)
+        .tint(Palette.mint).preferredColorScheme(.dark)
     }
 
     @ViewBuilder private func scanPage(cameraHeight: CGFloat) -> some View {
@@ -100,6 +104,10 @@ struct AddDeviceView: View {
                         .foregroundStyle(Palette.mint.opacity(0.25))
                     VStack { Spacer(); Text(String(localized: "相机预览（演示）"))
                         .font(.caption).foregroundStyle(Palette.muted).padding(14) }
+                } else if incomingLink != nil || awaitingScanRequest {
+                    // Opening a pairing link doesn't require camera access.
+                    Button(String(localized: "扫描二维码")) { resetScanner() }
+                        .buttonStyle(.bordered)
                 } else {
                     QRScanner(isActive: cameraActive,
                               accepts: { attempt.canBegin($0) },
@@ -245,6 +253,7 @@ struct AddDeviceView: View {
     private func consumeIncomingLink() {
         guard let raw = incomingLink else { return }
         incomingLink = nil; accept(raw)
+        awaitingScanRequest = candidate == nil && addedDevice == nil
     }
     private func accept(_ raw: String) {
         // An unrelated QR must not alter selection or cancel a working connection.
@@ -320,6 +329,7 @@ struct AddDeviceView: View {
         }
     }
     private func resetScanner() {
+        awaitingScanRequest = false
         cancelPending(); attempt.resetScanner(); error = nil; cameraError = nil; cameraID = UUID()
     }
     private func connectionFailed(_ code: PairingCode) -> Bool {

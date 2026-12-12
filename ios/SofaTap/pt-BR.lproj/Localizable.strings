@@ -502,3 +502,18 @@
 "松手取消" = "Solte para cancelar";
 "轻点发送，左右滑动查看更多" = "Toque para enviar, deslize para ver mais";
 "左右分区双击，长按快捷键，双击按住拖动。" = "Toque duplo por metade, toque longo para atalhos, toque duplo e segure para arrastar.";
+
+/* Onboarding */
+"坐在沙发上，" = "No sofá,";
+"也能操控电脑。" = "você no controle.";
+"用 iPhone 当触控板和键盘，选电影、搜片名都不用起身。" = "Use o iPhone como trackpad e teclado do computador.";
+"滑动移动光标，" = "Deslize para mover.";
+"轻点就是单击。" = "Toque para clicar.";
+"在上方的触控板上试试。这里只是练习，不会操作电脑。" = "Experimente o trackpad acima. Você pode praticar sem se conectar ao computador.";
+"连接你的电脑" = "Parear o computador";
+"在电脑上打开 sofatap.app，安装并启动接收器。让两台设备连上同一网络，再扫描电脑上的二维码。" = "No computador, instale o receptor de sofatap.app e abra o app. Conecte os dois dispositivos à mesma rede e escaneie o código QR.";
+"跳过" = "Pular";
+"重新查看入门介绍" = "Rever a introdução";
+"上一步" = "Voltar";
+"试试手势" = "Experimentar os gestos";
+"第 %1$lld 页，共 %2$lld 页" = "Página %1$lld de %2$lld";

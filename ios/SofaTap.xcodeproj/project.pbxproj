@@ -24,6 +24,9 @@
 		57D1C6677714CCDE21AC5467 /* AndroidTVProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = D18FB04130086BA45CCC4601 /* AndroidTVProtocol.swift */; };
 		5B741448790C9BB1956C5E80 /* DeviceGuideContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53495476F4E1A21926CBCAD3 /* DeviceGuideContext.swift */; };
 		5D0340905D716092B60EFB61 /* WebOSTVSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0C75FD36E4B1EB7AB94922 /* WebOSTVSocket.swift */; };
+		878D3EEF1267089FA39607ED /* SofatapOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67E44CF11C41AD48E076AC56 /* SofatapOnboardingView.swift */; };
+		4BFD516C95D655330D7E1864 /* WelcomePointer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE987EF8269CAFDB589F7B38 /* WelcomePointer.swift */; };
+		7096174AFF11B491E41FB7F4 /* WelcomeStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7664A95605BDF75FD648C2B8 /* WelcomeStage.swift */; };
 		62AA238634D7F21FECC82508 /* TouchParticleRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B99D4BAF864FB311C326502 /* TouchParticleRenderer.swift */; };
 		62E055F9B738880A3F6FB68A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 3717B15001E2480956B638CE /* PrivacyInfo.xcprivacy */; };
 		667528AF2714DE0DE71EE75F /* Pairing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6898F264D24CA602D5304DA0 /* Pairing.swift */; };
@@ -82,6 +85,9 @@
 		464B9D8EC8DF4BC68A96EDCA /* PairingCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingCode.swift; sourceTree = "<group>"; };
 		478B419DE954528EB626A524 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
 		490EEE3892E94840AD0D85A9 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		67E44CF11C41AD48E076AC56 /* SofatapOnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SofatapOnboardingView.swift; sourceTree = "<group>"; };
+		DE987EF8269CAFDB589F7B38 /* WelcomePointer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomePointer.swift; sourceTree = "<group>"; };
+		7664A95605BDF75FD648C2B8 /* WelcomeStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeStage.swift; sourceTree = "<group>"; };
 		4B99D4BAF864FB311C326502 /* TouchParticleRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchParticleRenderer.swift; sourceTree = "<group>"; };
 		4CF51DCE61822E27D84BBE78 /* WebOSTVController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebOSTVController.swift; sourceTree = "<group>"; };
 		4D0C75FD36E4B1EB7AB94922 /* WebOSTVSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebOSTVSocket.swift; sourceTree = "<group>"; };
@@ -217,6 +223,9 @@
 				A8F19D4B8423478A9CA42C50 /* PairingView.swift */,
 				28E007C2BEF814D3E66D04AD /* RemoteGuideView.swift */,
 				2D0FBB7BB69219144E687559 /* RemoteView.swift */,
+				67E44CF11C41AD48E076AC56 /* SofatapOnboardingView.swift */,
+				DE987EF8269CAFDB589F7B38 /* WelcomePointer.swift */,
+				7664A95605BDF75FD648C2B8 /* WelcomeStage.swift */,
 				4B99D4BAF864FB311C326502 /* TouchParticleRenderer.swift */,
 				9606A77DF1CE0D82EB3F153F /* TVAuxiliaryPager.swift */,
 				54AF04458B57B98FBC0F3928 /* TVPairingView.swift */,
@@ -354,6 +363,9 @@
 				F7E1EC778F398C48ED57B813 /* TVAuxiliaryPager.swift in Sources */,
 				93F0C888DB704DABA66D5901 /* TVPairingView.swift in Sources */,
 				2CA8D98DD58E0E28DC36DD7A /* TouchGestureState.swift in Sources */,
+				878D3EEF1267089FA39607ED /* SofatapOnboardingView.swift in Sources */,
+				4BFD516C95D655330D7E1864 /* WelcomePointer.swift in Sources */,
+				7096174AFF11B491E41FB7F4 /* WelcomeStage.swift in Sources */,
 				62AA238634D7F21FECC82508 /* TouchParticleRenderer.swift in Sources */,
 				282012F3931864B44AE6BDED /* UnlockCredentialVault.swift in Sources */,
 				3D5EF8B303AB20CF62A7EAE4 /* UnlockProtocol.swift in Sources */,
