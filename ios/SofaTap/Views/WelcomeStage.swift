@@ -25,7 +25,7 @@ struct WelcomeStage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start = Date()
     @State private var pointer = CGPoint.zero
-    @State private var hasMoved = false
+    @State private var heldTilt: CGFloat?
     @State private var clicks = 0
     @State private var isDown = false
     @State private var appeared = false
@@ -89,7 +89,14 @@ struct WelcomeStage: View {
             // The dotted arc leads out of the phone, then loops over the left cushion.
             Canvas { context, size in
                 var arc = Path()
-                arc.move(to: CGPoint(x: side * 0.66, y: side * 0.38))
+                let source = CGPoint(x: side * 0.66, y: side * (0.38 - 0.015 * lift))
+                let pulse = (time * 0.55).truncatingRemainder(dividingBy: 1)
+                let radius = side * (0.017 + 0.063 * pulse)
+                let ring = CGRect(x: source.x - radius, y: source.y - radius, width: 2 * radius, height: 2 * radius)
+                context.stroke(Path(ellipseIn: ring), with: .color(Palette.mint.opacity(1 - pulse)), lineWidth: 1.4)
+                context.fill(Path(ellipseIn: CGRect(x: source.x - 3, y: source.y - 3, width: 6, height: 6)),
+                             with: .color(Palette.mint))
+                arc.move(to: source)
                 arc.addCurve(to: CGPoint(x: side * 0.31, y: side * 0.25),
                              control1: CGPoint(x: side * 0.54, y: side * 0.16),
                              control2: CGPoint(x: side * 0.48, y: side * 0.41))
@@ -109,9 +116,9 @@ struct WelcomeStage: View {
         let width = side * 0.79
         let height = side * 0.69
         let shape = RoundedRectangle(cornerRadius: side * 0.105, style: .continuous)
-        let x = hasMoved ? pointer.x : 0.07 * sin(time * 1.58)
-        let y = hasMoved ? pointer.y : 0.045 * sin(time * 2.1)
-        let tilt = reduceMotion || hasMoved ? 0 : sin(time * 1.1)
+        let x = heldTilt != nil ? pointer.x : 0.07 * sin(time * 1.58)
+        let y = heldTilt != nil ? pointer.y : 0.045 * sin(time * 2.1)
+        let tilt = reduceMotion ? 0 : (heldTilt ?? sin(time * 1.1))
         return ZStack {
             ZStack {
                 shape.fill(LinearGradient(colors: [.gray, Palette.panel, .white, .gray, Palette.background],
@@ -122,10 +129,19 @@ struct WelcomeStage: View {
                                center: UnitPoint(x: 0.5 + x, y: 0.5 + y),
                                startRadius: 0, endRadius: width * 0.58)
                     .clipShape(shape)
+                contactHalo(time: time, center: UnitPoint(x: 0.5 + x, y: 0.5 + y))
+                    .clipShape(shape)
+                    .allowsHitTesting(false)
                 TouchSurface(enabled: active, onMove: { dx, dy in
                     move(dx: dx / width, dy: dy / height)
                 }, onLeftTap: click, onRightTap: click,
-                onDraggingChanged: { isDown = $0 }, onScroll: { _ in })
+                onDraggingChanged: { isDown = $0 }, onScroll: { _ in },
+                onInteractionBegan: {
+                    guard heldTilt == nil else { return }
+                    // Start at the pose on screen rather than jumping to center.
+                    pointer = CGPoint(x: x, y: y)
+                    heldTilt = tilt
+                })
                     .clipShape(shape)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(String(localized: "电脑触控板"))
@@ -156,8 +172,22 @@ struct WelcomeStage: View {
         }
     }
 
+    private func contactHalo(time: CGFloat, center: UnitPoint) -> some View {
+        Canvas { context, size in
+            let origin = CGPoint(x: center.x * size.width, y: center.y * size.height)
+            let speed: CGFloat = 0.44
+            for offset in [CGFloat(0), 0.5] {
+                let progress = (time * speed + offset).truncatingRemainder(dividingBy: 1)
+                let radius = size.width * (0.06 + progress * 0.32)
+                let bounds = CGRect(x: origin.x - radius, y: origin.y - radius,
+                                    width: 2 * radius, height: 2 * radius)
+                context.stroke(Path(ellipseIn: bounds), with: .color(Palette.mint.opacity(0.55 * (1 - progress))),
+                               lineWidth: 1.6 - progress)
+            }
+        }
+    }
+
     private func move(dx: CGFloat, dy: CGFloat) {
-        hasMoved = true
         pointer.x = min(0.37, max(-0.37, pointer.x + dx))
         pointer.y = min(0.34, max(-0.31, pointer.y + dy))
     }

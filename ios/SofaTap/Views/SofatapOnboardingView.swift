@@ -60,33 +60,19 @@ struct SofatapOnboardingView: View {
     var body: some View {
         GeometryReader { geometry in
             let compact = geometry.size.height < 660
+            let stageHeight = artHeight(in: geometry.size, compact: compact)
             VStack(spacing: 0) {
                 header
-                ScrollView {
-                    let height = max(0, geometry.size.height - 58)
-                    VStack(spacing: 0) {
-                        WelcomeStage(step: step, active: scenePhase == .active && !isCovered)
-                            .frame(height: artHeight(in: geometry.size, compact: compact))
-                            .frame(maxWidth: .infinity)
-                            .id(step)
-                            .transition(artTransition)
-                        Spacer(minLength: compact ? 6 : 12)
-                        copy
-                            .id(step)
-                            .transition(.opacity)
-                            .padding(.horizontal, 24)
-                        Spacer(minLength: compact ? 14 : 24)
-                        progress
-                        actions
-                            .padding(.horizontal, 24)
-                            .padding(.top, compact ? 14 : 26)
-                            .padding(.bottom, compact ? 8 : 14)
-                    }
-                    .frame(minHeight: height)
+                // The UIKit trackpad needs uninterrupted vertical touches, even
+                // when Dynamic Type makes the instructions longer than a screen.
+                WelcomeStage(step: step, active: scenePhase == .active && !isCovered)
+                    .frame(height: stageHeight)
                     .frame(maxWidth: .infinity)
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollIndicators(.hidden)
+                    .contentShape(Rectangle())
+                    .gesture(pageSwipe, including: step == .practice ? .subviews : .all)
+                    .id(step)
+                    .transition(artTransition)
+                instructions(height: max(0, geometry.size.height - 58 - stageHeight), compact: compact)
             }
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
@@ -98,16 +84,43 @@ struct SofatapOnboardingView: View {
         }
     }
 
+    private func instructions(height: CGFloat, compact: Bool) -> some View {
+        ScrollViewReader { scroller in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Spacer(minLength: compact ? 6 : 12)
+                    copy
+                        .id(step)
+                        .transition(.opacity)
+                        .padding(.horizontal, 24)
+                    Spacer(minLength: compact ? 14 : 24)
+                    progress
+                    actions
+                        .padding(.horizontal, 24)
+                        .padding(.top, compact ? 14 : 26)
+                        .padding(.bottom, compact ? 8 : 14)
+                }
+                .frame(minHeight: height)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .onChange(of: step) { _, newStep in
+                scroller.scrollTo(newStep, anchor: .top)
+                titleFocused = true
+            }
+        }
+    }
+
     private func artHeight(in size: CGSize, compact: Bool) -> CGFloat {
         let fraction: CGFloat = typeSize.isAccessibilitySize ? 0.32 : (compact ? 0.45 : 0.50)
-        return max(174, min(size.width, size.height * fraction, 500))
+        return min(size.width, size.height * fraction, 500)
     }
 
     private var header: some View {
         HStack(spacing: 7) {
             Image(uiImage: RemoteArtwork.brand)
                 .resizable().scaledToFit().frame(width: 35, height: 35)
-                .blendMode(.screen)
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .accessibilityHidden(true)
             Text(verbatim: "Sofatap")
                 .font(.system(.title3, design: .rounded, weight: .bold))
@@ -148,8 +161,7 @@ struct SofatapOnboardingView: View {
                 }
             }
             .font(.system(size: headlineSize, weight: .bold, design: .rounded))
-            .lineLimit(typeSize.isAccessibilitySize ? nil : (step == .pair ? 2 : 1))
-            .minimumScaleFactor(0.65)
+            .minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.8)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             .accessibilityFocused($titleFocused)
@@ -164,11 +176,15 @@ struct SofatapOnboardingView: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 30).onEnded { value in
+        .simultaneousGesture(pageSwipe)
+    }
+
+    private var pageSwipe: some Gesture {
+        DragGesture(minimumDistance: 30).onEnded { value in
             let dx = value.translation.width
             guard abs(dx) > abs(value.translation.height) else { return }
             go((dx < 0) == (layoutDirection == .leftToRight) ? 1 : -1)
-        })
+        }
     }
 
     private var progress: some View {
@@ -230,6 +246,5 @@ struct SofatapOnboardingView: View {
         withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.54, bounce: 0.10)) {
             step = next
         }
-        titleFocused = true
     }
 }
