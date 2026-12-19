@@ -2,10 +2,10 @@ name: SofatapReceiver
 options:
   minimumXcodeGenVersion: 2.43.0
   deploymentTarget:
-    macOS: '15.0'
+    macOS: '13.0'
 settings:
   base:
-    MACOSX_DEPLOYMENT_TARGET: '15.0'
+    MACOSX_DEPLOYMENT_TARGET: '13.0'
     SWIFT_VERSION: '5.0'
     SWIFT_ACTIVE_COMPILATION_CONDITIONS: '$(inherited) SOFATAP_MAC_APP_STORE'
     ARCHS: 'arm64 x86_64'
@@ -32,7 +32,7 @@ targets:
         CFBundleName: Sofatap Receiver
         CFBundleIconFile: SofaTap.icns
         LSApplicationCategoryType: public.app-category.utilities
-        LSMinimumSystemVersion: '15.0'
+        LSMinimumSystemVersion: '13.0'
         LSUIElement: false
         NSHighResolutionCapable: true
         NSPrincipalClass: NSApplication

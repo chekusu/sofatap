@@ -87,7 +87,7 @@ TestFlight ビルド 15 はデバイス管理と、公式サイトと同じ 12 �
 | Android スマートフォン／タブレット | **0.1.0-beta.1 プレリリース**、Android 8.0 以降。ジェスチャー設定、対応するパソコン入力欄のリアルタイム編集、テレビへの明示的な文字送信、端末サービスによる音声入力。直接 APK 配布で、Google Play・自動更新はありません。[設定と検証範囲](android/controller/README.md)。 |
 | iPhone / iPad | iOS/iPadOS 17 以降。公開版 1.0 (23) は 12 言語に対応し、[公開 TestFlight](https://testflight.apple.com/join/e6MuKx9S)で配布中です。専用テスト用 iPhone への TestFlight 経由のビルド 16 のインストールを確認しました。最終ビルドでの Windows 再起動後の復帰と入力検証は未完了です。過去のカメラ読み取りや入力検証は、実際に試した版を [0.7.1 の記録](docs/verification/receiver-0.7.1.md)と[ビルド 16 の開発検証記録](docs/verification/input-1.0-16.md)に明記しています。 今回、専用 iPad Pro に TestFlight からビルド 23 をインストールし、未接続状態の画面を[再提出](docs/verification/app-store-resubmission-2026-10-26.md)用に撮影しました。受信側への入力検証は含みません。 |
 | Windows | 受信アプリ 0.8.1 beta.1 を公開済み。Edit/RichEdit のリアルタイム編集に対応します。以前の RichEdit キーボード操作は限定実機確認済みで、追加項目と今回の再起動後の復帰は未検証です。Windows バイナリに Authenticode 署名はありません。 |
-| Mac | macOS 15 以降。0.8.1 beta.1 の Apple Silicon・Intel 両パッケージを署名・公証済みで、署名付き Sparkle 更新フィードを提供します。以前の Apple Silicon 入力を一部確認していますが、現在のリアルタイム編集と Intel の入力は実機検証が必要です。 |
+| Mac | macOS 13 以降。0.8.1 beta.1 の Apple Silicon・Intel 両パッケージを署名・公証済みで、署名付き Sparkle 更新フィードを提供します。以前の Apple Silicon 入力を一部確認していますが、現在のリアルタイム編集と Intel の入力は実機検証が必要です。 |
 | Linux | 0.8.1 beta.1 の x64・ARM64 GTK3 パッケージを公開済みです。以前の 0.7.1 ARM64 版を隔離 Xvfb で実行し、その版で実機 iPhone のカメラ読み取り、Linux の識別、命名・名前変更の保存を確認しました。以前の X11 入力検証は別の結果です。実際の Wayland コンポジターと物理 Linux デスクトップへの入力は未検証です。[0.7.1 のデバイステスト記録](docs/verification/receiver-0.7.1.md)をご覧ください。 |
 
 [Mac の検証記録](docs/verification/macos-0.3.0.md)には、2026-10-11 に行った実カメラによるペアリング、TLS 接続、入力文字の完全一致確認、一部のキー・ポインター操作を記載しています。[Linux の検証記録](docs/verification/linux-0.4.0.md)は、ネイティブ GTK の描画、独立した Xvfb デスクトップでの X11 入力、プライベート D-Bus 上の模擬 Wayland portal を対象としています。すべてのアプリとの互換性を保証するものではありません。

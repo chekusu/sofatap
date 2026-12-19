@@ -67,7 +67,7 @@ if [ "$(lipo -archs "$publish_dir/SofaTap")" != "$machine_arch" ]; then
   exit 1
 fi
 cp "$publish_dir/SofaTap" "$app_dir/Contents/Helpers/SofaTapHost"
-xcrun swiftc -parse-as-library -swift-version 5 -O -target "$machine_arch-apple-macosx15.0" \
+xcrun swiftc -parse-as-library -swift-version 5 -O -target "$machine_arch-apple-macosx13.0" \
   -D SOFATAP_SPARKLE -F "$sparkle_dir" -framework Sparkle \
   -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
   desktop/macos/*.swift -o "$app_dir/Contents/MacOS/SofaTap"
@@ -130,7 +130,7 @@ info = {
     "SURequireSignedFeed": True,
     "SUSignedFeedFailureExpirationInterval": 0,
     "LSApplicationCategoryType": "public.app-category.utilities",
-    "LSMinimumSystemVersion": "15.0",
+    "LSMinimumSystemVersion": "13.0",
     "LSUIElement": False,
     "NSHighResolutionCapable": True,
     "NSBonjourServices": ["_sofatap-peer._tcp"],
@@ -197,7 +197,7 @@ manifest = {
     "signature": "ad-hoc" if sys.argv[5] == "-" else "Developer ID Application: CHEKUSU INC. (FKSR2JD63B)",
     "hardenedRuntime": True,
     "notarized": False,
-    "minimumMacOS": "15.0",
+    "minimumMacOS": "13.0",
     "sourceRevision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip(),
     "sourceDirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=root, text=True).strip()),
     "sdkVersion": subprocess.check_output([sys.argv[4], "--version"], cwd=root, text=True).strip(),
