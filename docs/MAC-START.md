@@ -10,7 +10,7 @@ Mac 接收端让你用 iPhone 控制 Mac 的鼠标，并把手机输入框里的
 
 ## 选择与打开
 
-1. Mac 需要 macOS 15 或更新版本。在苹果菜单的“关于本机”查看芯片：Apple M 系列选择 `SofaTap-macOS-arm64-notarized.zip`；Intel 处理器选择 `SofaTap-macOS-x64-notarized.zip`。两份安装包分别对应一种处理器，不是 Universal 应用。包内包含运行时，不需要安装 .NET、Python 或 Node。
+1. Mac 需要 macOS 13 或更新版本（0.8.1 beta.1 及更早的安装包仍需 macOS 15，macOS 13 从下一个接收端版本开始支持）。在苹果菜单的“关于本机”查看芯片：Apple M 系列选择 `SofaTap-macOS-arm64-notarized.zip`；Intel 处理器选择 `SofaTap-macOS-x64-notarized.zip`。两份安装包分别对应一种处理器，不是 Universal 应用。包内包含运行时，不需要安装 .NET、Python 或 Node。
 2. 解压 ZIP，将 **Sofatap Receiver.app** 拖到“应用程序”文件夹。先固定安装位置，再授予权限；不要直接在 ZIP 或每次变化的下载目录里运行。
 3. 双击应用，按 macOS 的正常首次打开提示操作。从发布页下载带 `-notarized` 标记的公证包；如果系统仍提示无法验证、应用损坏或包含恶意软件，请核对下载来源与校验值并联系维护者。
 4. 接收端会显示原生配对窗口。选择家庭网络地址，直接扫描窗口中的二维码。不打开浏览器，不需要终端窗口。

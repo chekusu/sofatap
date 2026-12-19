@@ -2,7 +2,7 @@
 // No NSApplication, window, controller, receiver backend, network or clipboard is started.
 // Build from the repository root:
 // xcrun swiftc -parse-as-library -swift-version 5 -D SOFATAP_UI_FIXTURE \
-//   -target arm64-apple-macosx15.0 desktop/macos/*.swift \
+//   -target arm64-apple-macosx13.0 desktop/macos/*.swift \
 //   desktop/macos/tests/ReceiverAppearanceFixtures.swift -o /tmp/sofatap-appearance-fixtures
 // /tmp/sofatap-appearance-fixtures artifacts/mint-calm
 import AppKit

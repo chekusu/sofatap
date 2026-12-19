@@ -10,7 +10,7 @@ Render the production content without opening a window, launching the receiver, 
 
 ```sh
 xcrun swiftc -parse-as-library -swift-version 5 -D SOFATAP_UI_FIXTURE \
-  -target "$(uname -m)-apple-macosx15.0" desktop/macos/*.swift \
+  -target "$(uname -m)-apple-macosx13.0" desktop/macos/*.swift \
   desktop/macos/tests/ReceiverAppearanceFixtures.swift -o /tmp/sofatap-appearance-fixtures
 /tmp/sofatap-appearance-fixtures artifacts/mint-calm
 ```
@@ -36,9 +36,9 @@ This mode shows the actual receiver in a fixed, nonactivating panel with no key/
 From the repository root, with Xcode selected:
 
 ```sh
-xcrun swiftc -parse-as-library -swift-version 5 -target arm64-apple-macosx15.0 -O \
+xcrun swiftc -parse-as-library -swift-version 5 -target arm64-apple-macosx13.0 -O \
   -o /tmp/SofaTap-arm64 desktop/macos/*.swift
-xcrun swiftc -parse-as-library -swift-version 5 -target x86_64-apple-macosx15.0 -O \
+xcrun swiftc -parse-as-library -swift-version 5 -target x86_64-apple-macosx13.0 -O \
   -o /tmp/SofaTap-x86_64 desktop/macos/*.swift
 ```
 
@@ -63,11 +63,11 @@ xcrun swiftc -parse-as-library -swift-version 5 \
   -o /tmp/SofaTap-LaunchTests desktop/macos/ReceiverLaunchOptions.swift \
   desktop/macos/tests/ReceiverLaunchOptionsTests.swift
 /tmp/SofaTap-LaunchTests
-xcrun swiftc -parse-as-library -swift-version 5 -target arm64-apple-macosx15.0 \
+xcrun swiftc -parse-as-library -swift-version 5 -target arm64-apple-macosx13.0 \
   -o /tmp/SofaTap-ProtocolTests desktop/macos/ReceiverProtocol.swift \
   desktop/macos/tests/ReceiverProtocolTests.swift
 /tmp/SofaTap-ProtocolTests
-xcrun swiftc -parse-as-library -swift-version 6 -target arm64-apple-macosx15.0 \
+xcrun swiftc -parse-as-library -swift-version 6 -target arm64-apple-macosx13.0 \
   -o /tmp/SofaTap-PipeTests desktop/macos/ReceiverProtocol.swift \
   desktop/macos/ReceiverPipeReader.swift desktop/macos/tests/ReceiverPipeTests.swift
 /tmp/SofaTap-PipeTests
@@ -84,7 +84,7 @@ The app reads the actual system registration state. Pending authorization (inclu
 Raw executables, `--dry-run`, isolated test-display launches and fixture builds do not register login items or mark first-run preferences. Unit checks inject an in-memory registration service and preferences:
 
 ```sh
-xcrun swiftc -parse-as-library -swift-version 5 -target arm64-apple-macosx15.0 \
+xcrun swiftc -parse-as-library -swift-version 5 -target arm64-apple-macosx13.0 \
   desktop/macos/ReceiverLoginItem.swift desktop/macos/tests/ReceiverLoginItemTests.swift \
   -o /tmp/SofaTap-LoginTests
 /tmp/SofaTap-LoginTests
@@ -106,10 +106,10 @@ The same injected login-item tests run with and without the store define. Contai
 
 ```sh
 xcrun swiftc -parse-as-library -swift-version 6 -D SOFATAP_MAC_APP_STORE \
-  -target arm64-apple-macosx15.0 desktop/macos/ReceiverLoginItem.swift \
+  -target arm64-apple-macosx13.0 desktop/macos/ReceiverLoginItem.swift \
   desktop/macos/tests/ReceiverLoginItemTests.swift -o /tmp/Sofatap-StoreLoginTests
 /tmp/Sofatap-StoreLoginTests
-xcrun swiftc -parse-as-library -swift-version 6 -target arm64-apple-macosx15.0 \
+xcrun swiftc -parse-as-library -swift-version 6 -target arm64-apple-macosx13.0 \
   desktop/macos/ReceiverStoreEnvironment.swift \
   desktop/macos/tests/ReceiverStoreEnvironmentTests.swift -o /tmp/Sofatap-StoreEnvironmentTests
 /tmp/Sofatap-StoreEnvironmentTests

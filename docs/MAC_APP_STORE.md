@@ -8,7 +8,7 @@ Updated October 16, 2026. **Unpublished submission draft.** The basic store buil
 | --- | --- |
 | App name | Sofatap Receiver — proposed listing name; confirm availability |
 | Bundle ID | `com.chekusu.sofatap.receiver`, unchanged from the website receiver |
-| Initial package | macOS 15+, version 1.0, build 1 in the build configuration; confirm against the eventual Mac App Store record |
+| Initial package | macOS 13+, version 1.0, build 1 in the build configuration; confirm against the eventual Mac App Store record |
 | Architectures | Apple Silicon and Intel binaries; Intel execution is not yet verified |
 | Category | Utilities in the package; confirm the App Store Connect selection |
 | Intended controls | Manual pointer movement, clicks, dragging, scrolling, keys and reviewed text sending |
@@ -21,7 +21,7 @@ The website distribution retains its full feature set. The store build uses a se
 
 ## Reviewer setup draft
 
-1. Install the signed store candidate on an awake, unlocked Mac running macOS 15 or later. Use a compatible Sofatap iPhone app on iOS 17 or later, on the same reachable home network. Confirm the exact companion build and its publicly usable installation route before copying these notes into App Store Connect.
+1. Install the signed store candidate on an awake, unlocked Mac running macOS 13 or later. Use a compatible Sofatap iPhone app on iOS 17 or later, on the same reachable home network. Confirm the exact companion build and its publicly usable installation route before copying these notes into App Store Connect.
 2. Open Sofatap Receiver. Allow local-network access on Mac and iPhone if requested. No Sofatap account or test credentials are required.
 3. In the receiver, click **请求辅助功能授权** (Request Accessibility Access). This explicit action requests macOS event-posting permission. Follow the system prompt to **System Settings → Privacy & Security → Accessibility** and allow the installed **Sofatap Receiver**. If the entry is absent, use **+** to select that installed app. Complete any system authentication yourself. Return to the receiver and refresh; the helper's status must report ready. Merely allowing the parent app is not proof that the helper can send input.
 4. At first setup, **登录时自动启动** (Start at Login) is preselected, but nothing is registered until **确认设置** (Confirm Settings) is clicked. Leave it selected and confirm to enable, or clear it and confirm to decline. The normal checkbox can change this choice later. Pending macOS approval is shown separately. Startup occurs after this user logs in; it does not unlock the Mac.
@@ -49,7 +49,7 @@ Type on your iPhone or use supported phone dictation, review the text, then tap 
 
 This basic Mac edition sends manual mouse and keyboard actions. It does not detect text fields, open the phone keyboard automatically or synchronize live text editing. It does not stream the screen or unlock your Mac.
 
-Requires macOS 15 or later, the Sofatap iPhone app on iOS 17 or later, a reachable local network, an unlocked Mac and macOS input permission. No Sofatap account is required. Built-in dictation depends on the iPhone and recognition language.
+Requires macOS 13 or later, the Sofatap iPhone app on iOS 17 or later, a reachable local network, an unlocked Mac and macOS input permission. No Sofatap account is required. Built-in dictation depends on the iPhone and recognition language.
 
 ### Simplified Chinese (zh-Hans)
 
@@ -65,7 +65,7 @@ Requires macOS 15 or later, the Sofatap iPhone app on iOS 17 or later, a reachab
 
 本商店基础版提供手动鼠标和键盘操作，不支持自动识别输入框、自动弹出手机键盘或实时编辑同步，也不提供屏幕传输或解锁 Mac。
 
-需要 macOS 15 或更新版本、运行 iOS 17 或更新版本的 Sofatap iPhone App、可互通的本地网络，以及已解锁并授予输入权限的 Mac。无需 Sofatap 账号。内置听写是否可用取决于 iPhone 和识别语言。
+需要 macOS 13 或更新版本、运行 iOS 17 或更新版本的 Sofatap iPhone App、可互通的本地网络，以及已解锁并授予输入权限的 Mac。无需 Sofatap 账号。内置听写是否可用取决于 iPhone 和识别语言。
 
 ### Japanese (ja)
 
@@ -81,7 +81,7 @@ iPhone のキーボードや対応する音声入力で文章を作り、内容�
 
 このストア基本版は、手動のマウス・キーボード操作に対応します。入力欄の自動検出、iPhone キーボードの自動表示、リアルタイム編集の同期、画面転送、Mac のロック解除には対応していません。
 
-macOS 15 以降、iOS 17 以降の Sofatap iPhone アプリ、相互に接続できるローカルネットワーク、ロック解除済みの Mac、および macOS の入力操作権限が必要です。Sofatap アカウントは不要です。アプリ内の音声入力は iPhone と認識言語により利用できない場合があります。
+macOS 13 以降、iOS 17 以降の Sofatap iPhone アプリ、相互に接続できるローカルネットワーク、ロック解除済みの Mac、および macOS の入力操作権限が必要です。Sofatap アカウントは不要です。アプリ内の音声入力は iPhone と認識言語により利用できない場合があります。
 
 ## Existing public URLs and privacy preparation
 
