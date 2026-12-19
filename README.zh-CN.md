@@ -87,7 +87,7 @@ TestFlight 构建 15 已包含设备管理，并对齐官网的 12 种语言：�
 | Android 手机／平板 | **0.1.0-beta.1 预发布版**，Android 8.0+。自定义手势、受支持的电脑实时编辑、电视明确发送及依赖系统服务的听写。直接 APK 分发，无 Google Play 或自动更新器。[设置与验收范围](android/controller/README.md)。 |
 | iPhone / iPad | iOS/iPadOS 17+。公开版 1.0 (23) 支持 12 种界面语言，可通过[公开 TestFlight](https://testflight.apple.com/join/e6MuKx9S)安装。已确认通过 TestFlight 将构建 16 安装到专用测试 iPhone；最终构建的 Windows 重启恢复与输入验收仍待完成。此前扫码和输入检查仍按实际测试版本记录在 [0.7.1 验证记录](docs/verification/receiver-0.7.1.md)与[构建 16 开发测试记录](docs/verification/input-1.0-16.md)中。 本次已通过 TestFlight 在专用 iPad Pro 安装构建 23，并取得断开状态的界面截图用于[重新送审](docs/verification/app-store-resubmission-2026-10-26.md)；这不代表接收端输入验收。 |
 | Windows | 接收器 0.8.1 beta.1 已发布，支持原生 Edit/RichEdit 实时编辑。此前限定 RichEdit 真机键盘验收已通过，其他设备项目与本次重启恢复实测仍待完成。Windows 程序尚无 Authenticode 签名。 |
-| Mac | macOS 13+。0.8.1 beta.1 的 Apple Silicon 和 Intel 包均已签名、公证，并提供签名 Sparkle 更新源。此前 Apple Silicon 完成部分输入验收；当前实时编辑及 Intel 输入仍待真机验收。 |
+| Mac | 下一个接收端版本起支持 macOS 13+（0.8.1 beta.1 仍需 macOS 15）。0.8.1 beta.1 的 Apple Silicon 和 Intel 包均已签名、公证，并提供签名 Sparkle 更新源。此前 Apple Silicon 完成部分输入验收；当前实时编辑及 Intel 输入仍待真机验收。 |
 | Linux | 0.8.1 beta.1 的 x64、ARM64 GTK3 包已发布。此前 0.7.1 ARM64 接收器曾在隔离 Xvfb 中运行，真 iPhone 对该版本通过了限定的相机配对、Linux 识别、命名及重命名持久化检查。此前 X11 输入检查是独立结果；真实 Wayland 合成器及实体 Linux 桌面输入仍待验收，见 [0.7.1 设备测试记录](docs/verification/receiver-0.7.1.md)。 |
 
 [Mac 验收记录](docs/verification/macos-0.3.0.md)覆盖了 2026-10-11 的真实相机扫码、TLS 连接、文字精确读回和部分按键、指针操作。[Linux 验收记录](docs/verification/linux-0.4.0.md)覆盖原生 GTK 渲染、独立 Xvfb 桌面上的 X11 输入，以及私有 D-Bus 上的模拟 Wayland portal。这些记录不代表所有应用的兼容性均已验证。
