@@ -1,0 +1,148 @@
+name: iOS unsigned IPA
+
+# Builds the iPhone/iPad app with code signing turned off and publishes it as a GitHub prerelease
+# ios-v<version>-<build> with Sofatap-iOS-<version>-<build>-unsigned.ipa and SHA256SUMS.txt, for people who
+# sideload and re-sign it themselves (SideStore, AltStore, LiveContainer, TrollStore). See issue #52.
+#
+# It runs when a version or build bump in ios/project.yml reaches main, and by hand. Nothing is signed and no
+# secrets are used: the App Store / TestFlight path stays in testflight.yml and Hayabuild. The app declares no
+# entitlements, so an unsigned build loses nothing a re-signing tool would need to restore.
+on:
+  push:
+    branches: [main]
+    paths: [ios/project.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-unsigned-ipa
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Version and tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      build: ${{ steps.plan.outputs.build }}
+      release: ${{ steps.plan.outputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: plan
+        run: |
+          set -euo pipefail
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Releases run from main only"; exit 1; }
+          version=$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([0-9.]*\)"\{0,1\} *$/\1/p' ios/project.yml)
+          build=$(sed -n 's/^ *CURRENT_PROJECT_VERSION: *"\{0,1\}\([0-9]*\)"\{0,1\} *$/\1/p' ios/project.yml)
+          echo "$version" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?$' || { echo "::error::Bad MARKETING_VERSION: $version"; exit 1; }
+          [ -n "$build" ] || { echo "::error::No CURRENT_PROJECT_VERSION"; exit 1; }
+          grep -q "MARKETING_VERSION = $version;" ios/SofaTap.xcodeproj/project.pbxproj || { echo "::error::project.pbxproj version differs from project.yml"; exit 1; }
+          grep -q "CURRENT_PROJECT_VERSION = $build;" ios/SofaTap.xcodeproj/project.pbxproj || { echo "::error::project.pbxproj build differs from project.yml"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          ipa="Sofatap-iOS-$version-$build-unsigned.ipa"
+          # Done only when the release already carries the IPA; a tag without it is an interrupted release.
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/ios-v$version-$build" \
+               --jq ".assets[] | select(.name == \"$ipa\") | .name" 2>/dev/null | grep -qx "$ipa"; then
+            echo "ios-v$version-$build already has $ipa; nothing to do."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Building $ipa from $GITHUB_SHA"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Unsigned archive
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
+    runs-on: hayabuild-macos
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      BUILD: ${{ needs.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          clean: false
+
+      - name: Xcode
+        run: xcodebuild -version
+
+      - name: Archive without signing
+        run: |
+          set -euo pipefail
+          xcodebuild archive -project ios/SofaTap.xcodeproj -scheme SofaTap -configuration Release \
+            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/SofaTap.xcarchive" -quiet \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+
+      - name: Package and check the IPA
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/SofaTap.xcarchive/Products/Applications/SofaTap.app"
+          [ -d "$app" ] || { echo "::error::Archive has no SofaTap.app"; ls -R "$RUNNER_TEMP/SofaTap.xcarchive/Products" || true; exit 1; }
+          id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          short=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")
+          [ "$id" = com.chekusu.sofatap ] && [ "$short" = "$VERSION" ] && [ "$bundle" = "$BUILD" ] \
+            || { echo "::error::App is $id $short ($bundle), expected com.chekusu.sofatap $VERSION ($BUILD)"; exit 1; }
+          lipo -archs "$app/SofaTap" | grep -qw arm64 || { echo "::error::Executable is not arm64"; exit 1; }
+          if codesign -dv "$app" 2>/dev/null; then echo "::error::The app is signed; expected an unsigned build"; exit 1; fi
+          out="$RUNNER_TEMP/release"
+          mkdir -p "$out/Payload"
+          ditto "$app" "$out/Payload/SofaTap.app"
+          ipa="Sofatap-iOS-$VERSION-$BUILD-unsigned.ipa"
+          (cd "$out" && zip -qry -X "$ipa" Payload && rm -rf Payload && shasum -a 256 "$ipa" > SHA256SUMS.txt)
+          ls -la "$out"; cat "$out/SHA256SUMS.txt"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ios-unsigned-ipa
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+
+  publish:
+    name: Publish the GitHub prerelease
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      BUILD: ${{ needs.plan.outputs.build }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ios-unsigned-ipa
+          path: release
+
+      - name: Check and publish
+        run: |
+          set -euo pipefail
+          tag="ios-v$VERSION-$BUILD"
+          ipa="Sofatap-iOS-$VERSION-$BUILD-unsigned.ipa"
+          cd release
+          sha256sum -c SHA256SUMS.txt
+          notes="$RUNNER_TEMP/notes.md"
+          printf '%s\n' \
+            "Sofatap for iPhone and iPad **$VERSION ($BUILD)**, built without code signing for sideloading." \
+            "" \
+            "Re-sign and install it with a tool such as SideStore, AltStore, LiveContainer or TrollStore. iOS 17 or later. It is the same source as the App Store / TestFlight build, but it is not signed by CHEKUSU, does not update itself, and keeps its data separate from the App Store app if your tool changes the bundle ID." \
+            "" \
+            "Most people should use the [App Store](https://apps.apple.com/app/sofatap/id6822188472) or [TestFlight](https://testflight.apple.com/join/e6MuKx9S) instead." \
+            "" \
+            "Source: $GITHUB_SHA. SHA-256 is in SHA256SUMS.txt." > "$notes"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag exists without its IPA; uploading."
+            gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$ipa" SHA256SUMS.txt
+          else
+            # --latest=false keeps the desktop receiver release as the repository's "Latest".
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Sofatap iOS $VERSION ($BUILD) unsigned IPA" --notes-file "$notes" "$ipa" SHA256SUMS.txt
+          fi
