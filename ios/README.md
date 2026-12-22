@@ -8,6 +8,8 @@ Use [desktop receiver 0.8.1 beta.1](https://github.com/chekusu/sofatap/releases/
 
 App Store version **1.0 (23)** was submitted on **2026-10-26 at 23:11:37 JST**, replacing the withdrawn Build 15 submission. App Store Connect confirmed **Waiting for Review** at that time. See the [resubmission record](../docs/verification/app-store-resubmission-2026-10-26.md).
 
+For sideloading without a Mac, each version or build bump on main also publishes an unsigned IPA as the GitHub prerelease `ios-v<version>-<build>` (`Sofatap-iOS-<version>-<build>-unsigned.ipa` plus `SHA256SUMS.txt`), built by `.github/workflows/ios-unsigned-ipa.yml`. Re-sign it with SideStore, AltStore, LiveContainer or TrollStore. It is the same source as the App Store build, but it is not signed by CHEKUSU and does not update itself.
+
 Open `SofaTap.xcodeproj` in Xcode. Select your company's Apple development team and a connected iPhone or iPad to install. The repository contains no provisioning profiles or developer account identifiers. `project.yml` is the reproducible XcodeGen source; use `xcodegen generate --spec ios/project.yml` from the repository root after changing it.
 
 The receiver's QR code or full `sofatap://pair?...` URI supplies the host, port, secret and leaf certificate fingerprint, plus optional platform/name labels. Labels identify a candidate; they never replace certificate pinning or credential authentication. Pairing credentials are stored in Keychain with `WhenUnlockedThisDeviceOnly`. Native WSS trusts only that exact host, port and certificate; redirects are rejected. Local-network ATS permission is scoped with `NSAllowsLocalNetworking`; there is no global ATS exemption.
