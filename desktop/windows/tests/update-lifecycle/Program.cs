@@ -17,7 +17,12 @@ if (!work.StartsWith(Path.TrimEndingDirectorySeparator(runnerTemp) + Path.Direct
 UpdatePackage.NoLinks(runnerTemp);
 var appData = Path.GetDirectoryName(WindowsUpdates.Root)!;
 var startupShortcut = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "SofaTap.lnk");
-if (Directory.Exists(appData) || File.Exists(appData) || File.Exists(startupShortcut) || Process.GetProcessesByName("SofaTap").Length != 0 || Process.GetProcessesByName("SofaTapHost").Length != 0)
+static bool StartupRunValueExists()
+{
+    using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+    return key?.GetValue("SofaTap") is not null;
+}
+if (Directory.Exists(appData) || File.Exists(appData) || File.Exists(startupShortcut) || StartupRunValueExists() || Process.GetProcessesByName("SofaTap").Length != 0 || Process.GetProcessesByName("SofaTapHost").Length != 0)
     throw new IOException("Existing Sofatap data, startup entry or process found; refusing to borrow this user profile.");
 foreach (var path in args.Take(3)) if (!File.Exists(path)) throw new FileNotFoundException("Missing test executable", path);
 Directory.CreateDirectory(work);
@@ -156,7 +161,7 @@ try
         Check(UpdatePackage.ReadManifest(Path.Combine(install, UpdatePackage.ManifestName)).Version == (rollback ? "0.8.0-beta.1" : "0.8.1-beta.1"), "Installed manifest remains correct");
         Check(File.ReadAllBytes(Path.Combine(install, "user-note.txt")).SequenceEqual(custom), "Custom installation file preserved");
         foreach (var item in sentinels) Check(File.ReadAllBytes(Path.Combine(appData, item.Key)).SequenceEqual(item.Value), "User profile file preserved: " + item.Key);
-        Check(!File.Exists(startupShortcut), "Startup opt-out preserved without creating a real shortcut");
+        Check(!File.Exists(startupShortcut) && !StartupRunValueExists(), "Startup opt-out preserved without creating a real startup entry");
         Check(WindowsUpdates.ReadSettings() is { Automatic: true, PendingTicket: null }, "Update preference and consumed ticket preserved");
         var healthy = Path.Combine(ticketFolder, "healthy.json");
         Check(File.Exists(healthy) != rollback, "Only healthy new backend acknowledged");

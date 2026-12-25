@@ -4,25 +4,25 @@ internal interface IStartupStore
 {
     bool? ReadPreference();
     void WritePreference(bool enabled);
-    bool ShortcutExists { get; }
-    void EnsureShortcut();
-    void RemoveShortcut();
+    bool EntryExists { get; }
+    void EnsureEntry();
+    void RemoveEntry();
 }
 
 // The preference distinguishes the first normal launch from a later removal.
-// A missing shortcut after setup is an opt-out, not an invitation to recreate it.
+// A missing login entry after setup is an opt-out, not an invitation to recreate it.
 internal sealed class StartupRegistration(IStartupStore store)
 {
     internal bool Initialize()
     {
         var preference = store.ReadPreference();
         if (preference == false) return false;
-        if (preference == true && !store.ShortcutExists)
+        if (preference == true && !store.EntryExists)
         {
             store.WritePreference(false);
             return false;
         }
-        store.EnsureShortcut();
+        store.EnsureEntry();
         store.WritePreference(true);
         return true;
     }
@@ -33,8 +33,8 @@ internal sealed class StartupRegistration(IStartupStore store)
 
     internal bool SetEnabled(bool enabled)
     {
-        if (enabled) store.EnsureShortcut();
-        else store.RemoveShortcut();
+        if (enabled) store.EnsureEntry();
+        else store.RemoveEntry();
         store.WritePreference(enabled);
         return enabled;
     }

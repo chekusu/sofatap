@@ -8,13 +8,13 @@ internal static class StartupChecks
         void Check(bool condition, string name) { if (!condition) throw new Exception(name); count++; }
         var store = new FakeStore();
         var registration = new StartupRegistration(store);
-        Check(registration.Initialize() && store.Preference == true && store.ShortcutExists, "First normal launch registers startup once");
-        Check(!registration.SetEnabled(false) && store.Preference == false && !store.ShortcutExists, "Explicit opt-out removes startup entry");
+        Check(registration.Initialize() && store.Preference == true && store.EntryExists, "First normal launch registers startup once");
+        Check(!registration.SetEnabled(false) && store.Preference == false && !store.EntryExists, "Explicit opt-out removes startup entry");
         Check(!registration.Initialize() && store.Ensures == 1, "Relaunch preserves explicit opt-out");
-        Check(registration.SetEnabled(true) && store.ShortcutExists, "Explicit re-enable restores shortcut");
-        store.ShortcutExists = false;
-        Check(!registration.Initialize() && store.Preference == false && !store.ShortcutExists, "Manual shortcut removal is an opt-out");
-        var legacy = new FakeStore { ShortcutExists = true, DisabledByWindows = true };
+        Check(registration.SetEnabled(true) && store.EntryExists, "Explicit re-enable restores the login entry");
+        store.EntryExists = false;
+        Check(!registration.Initialize() && store.Preference == false && !store.EntryExists, "Manual login entry removal is an opt-out");
+        var legacy = new FakeStore { EntryExists = true, DisabledByWindows = true };
         Check(new StartupRegistration(legacy).Initialize() && legacy.DisabledByWindows, "Legacy shortcut keeps Windows disabled approval unchanged");
         var failed = new FakeStore { FailEnsure = true };
         try { new StartupRegistration(failed).Initialize(); throw new Exception("Failure must surface"); }
@@ -68,29 +68,70 @@ internal static class StartupChecks
             File.Copy(executable, foreignExecutable);
             var shortcut = Path.Combine(temporary, "fake Startup", "SofaTap.lnk");
             var preference = Path.Combine(temporary, "fake LocalAppData", "desktop-startup.json");
-            var realStore = new WindowsStartupStore(executable, shortcut, preference);
-            var realRegistration = new StartupRegistration(realStore);
-            Check(realRegistration.Initialize() && File.Exists(shortcut), "Windows creates a real shortcut in isolated temporary folder");
-            var saved = realStore.ReadShortcut();
-            Check(saved.Target == executable && saved.WorkingDirectory == Path.GetDirectoryName(executable) && saved.Arguments == "--startup",
-                "Native Unicode shortcut round-trip preserves full target, working directory and background argument");
-            var bytes = File.ReadAllBytes(shortcut);
-            Check(realRegistration.Initialize() && bytes.SequenceEqual(File.ReadAllBytes(shortcut)), "Unchanged existing shortcut is not rewritten");
-            Check(realStore.ReadPreference() == true, "Startup preference persists atomically");
-            Check(!realRegistration.SetEnabled(false) && !File.Exists(shortcut) && realStore.ReadPreference() == false, "Opt-out persists and removes only isolated shortcut");
-            Check(!new StartupRegistration(new WindowsStartupStore(executable, shortcut, preference)).Initialize(), "Restart reads persisted opt-out");
-            File.WriteAllText(preference, "broken json");
-            try { realRegistration.Initialize(); throw new Exception("Corrupt preference should fail closed"); }
-            catch (System.Text.Json.JsonException) { Check(true, "Corrupt preference is rejected"); }
-            Check(!File.Exists(shortcut), "Corrupt preferences do not silently re-enable login startup");
-            var foreign = new WindowsStartupStore(foreignExecutable, shortcut, preference);
-            foreign.EnsureShortcut();
-            var foreignBytes = File.ReadAllBytes(shortcut);
-            try { realStore.EnsureShortcut(); throw new Exception("Foreign shortcut must not be overwritten"); }
-            catch (IOException) { Check(true, "Foreign shortcut operation is rejected"); }
-            try { realStore.RemoveShortcut(); throw new Exception("Foreign shortcut must not be removed"); }
-            catch (IOException) { Check(true, "Foreign shortcut operation is rejected"); }
-            Check(foreignBytes.SequenceEqual(File.ReadAllBytes(shortcut)), "Foreign shortcut preserved on enable and disable");
+            // Isolated HKCU keys; the real Run and StartupApproved keys are never touched.
+            var registryRoot = @"Software\SofaTapStartupTest-" + Guid.NewGuid().ToString("N");
+            var runKey = registryRoot + @"\Run";
+            var approvalKey = registryRoot + @"\StartupApproved\StartupFolder";
+            WindowsStartupStore Store(string target) => new(target, shortcut, preference, runKey, approvalKey);
+            string? RunValue()
+            {
+                using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(runKey);
+                return key?.GetValue(WindowsStartupStore.RunValueName) as string;
+            }
+            void ResetState()
+            {
+                if (File.Exists(shortcut)) File.Delete(shortcut);
+                if (File.Exists(preference)) File.Delete(preference);
+                Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(registryRoot, throwOnMissingSubKey: false);
+            }
+            try
+            {
+                var realStore = Store(executable);
+                var realRegistration = new StartupRegistration(realStore);
+                Check(realRegistration.Initialize() && RunValue() == "\"" + executable + "\" --startup" && !File.Exists(shortcut),
+                    "First launch registers a quoted Unicode Run value with the background argument and no Startup-folder shortcut");
+                Check(WindowsStartupStore.CommandExecutable(RunValue()!) == executable, "Run value round-trips the full executable path");
+                Check(realRegistration.Initialize() && RunValue() == realStore.Command, "Unchanged Run value is kept");
+                Check(realStore.ReadPreference() == true, "Startup preference persists atomically");
+                Check(!realRegistration.SetEnabled(false) && RunValue() is null && realStore.ReadPreference() == false, "Opt-out removes only the isolated Run value");
+                Check(!new StartupRegistration(Store(executable)).Initialize() && RunValue() is null, "Restart reads persisted opt-out");
+                File.WriteAllText(preference, "broken json");
+                try { realRegistration.Initialize(); throw new Exception("Corrupt preference should fail closed"); }
+                catch (System.Text.Json.JsonException) { Check(true, "Corrupt preference is rejected"); }
+                Check(RunValue() is null, "Corrupt preferences do not silently re-enable login startup");
+
+                ResetState();
+                Store(executable).WriteLegacyShortcut();
+                File.WriteAllText(preference, "{\"enabled\":true}");
+                Check(new StartupRegistration(Store(executable)).Initialize() && RunValue() == realStore.Command && !File.Exists(shortcut),
+                    "Enabled legacy shortcut migrates to the Run value and is removed so the receiver starts once");
+
+                ResetState();
+                Store(executable).WriteLegacyShortcut();
+                File.WriteAllText(preference, "{\"enabled\":true}");
+                using (var approval = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(approvalKey))
+                    approval.SetValue("SofaTap.lnk", new byte[] { 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, Microsoft.Win32.RegistryValueKind.Binary);
+                Check(new StartupRegistration(Store(executable)).Initialize() && RunValue() is null && File.Exists(shortcut),
+                    "Legacy shortcut disabled in Windows Startup Apps is not re-registered elsewhere");
+
+                ResetState();
+                var foreign = Store(foreignExecutable);
+                foreign.EnsureEntry();
+                var foreignValue = RunValue();
+                try { realStore.EnsureEntry(); throw new Exception("Foreign Run value must not be overwritten"); }
+                catch (IOException) { Check(true, "Foreign Run value operation is rejected"); }
+                try { realStore.RemoveEntry(); throw new Exception("Foreign Run value must not be removed"); }
+                catch (IOException) { Check(true, "Foreign Run value operation is rejected"); }
+                Check(foreignValue is not null && foreignValue == RunValue(), "Foreign Run value preserved on enable and disable");
+
+                ResetState();
+                foreign.WriteLegacyShortcut();
+                var foreignBytes = File.ReadAllBytes(shortcut);
+                try { realStore.EnsureEntry(); throw new Exception("Foreign shortcut must not be migrated"); }
+                catch (IOException) { Check(true, "Foreign legacy shortcut is rejected"); }
+                Check(foreignBytes.SequenceEqual(File.ReadAllBytes(shortcut)) && RunValue() is null, "Foreign legacy shortcut preserved");
+            }
+            finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(registryRoot, throwOnMissingSubKey: false); }
         }
         finally { Directory.Delete(temporary, recursive: true); }
     }
@@ -101,10 +142,10 @@ internal static class StartupChecks
         internal int Ensures;
         internal bool FailEnsure;
         internal bool DisabledByWindows;
-        public bool ShortcutExists { get; set; }
+        public bool EntryExists { get; set; }
         public bool? ReadPreference() => Preference;
         public void WritePreference(bool enabled) => Preference = enabled;
-        public void EnsureShortcut() { if (FailEnsure) throw new IOException("Synthetic failure"); Ensures++; ShortcutExists = true; }
-        public void RemoveShortcut() => ShortcutExists = false;
+        public void EnsureEntry() { if (FailEnsure) throw new IOException("Synthetic failure"); Ensures++; EntryExists = true; }
+        public void RemoveEntry() => EntryExists = false;
     }
 }

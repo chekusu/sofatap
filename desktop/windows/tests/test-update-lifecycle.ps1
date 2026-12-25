@@ -6,7 +6,8 @@ if (-not $IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONME
 if ([string]::IsNullOrWhiteSpace($env:RUNNER_TEMP)) { throw 'RUNNER_TEMP is required.' }
 $profileRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'SofaTap'
 $startupShortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'SofaTap.lnk'
-if ((Test-Path $profileRoot) -or (Test-Path $startupShortcut) -or @(Get-Process -Name SofaTap, SofaTapHost -ErrorAction SilentlyContinue).Count -gt 0) {
+if ((Test-Path $profileRoot) -or (Test-Path $startupShortcut) -or
+    $null -ne (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'SofaTap' -ErrorAction SilentlyContinue) -or @(Get-Process -Name SofaTap, SofaTapHost -ErrorAction SilentlyContinue).Count -gt 0) {
     throw 'Existing Sofatap data, startup entry or process found; refusing lifecycle test.'
 }
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
