@@ -82,6 +82,12 @@ foreach (var invalid in new[] { "{}", "[]", "{\"type\":\"exec\"}", "{\"type\":\"
     catch (InvalidDataException error) { Check(!error.Message.Contains(invalid), "native protocol rejects unknown commands without echoing data"); }
 }
 
+Check(ReceiverExit.IsPortUnavailable(new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.AccessDenied)), "bare access denied on bind means the port is unavailable");
+Check(ReceiverExit.IsPortUnavailable(new IOException("in use", new InvalidOperationException("in use",
+    new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.AddressAlreadyInUse)))), "wrapped address in use means the port is unavailable");
+Check(!ReceiverExit.IsPortUnavailable(new IOException("profile")) &&
+    !ReceiverExit.IsPortUnavailable(new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.NetworkDown)), "other failures keep the general message");
+
 Check(WindowsInput.NativeInputSize == (IntPtr.Size == 8 ? 40 : 28), "native INPUT architecture layout");
 Check(WindowsInput.NormalizeWindowsNewlines("a\nb\r\nc\rd") == "a\rb\rc\rd", "Windows newline normalization preserves one paragraph break");
 Check(WindowsInput.NormalizeWindowsNewlines("hello👋") == "hello👋", "no appended Enter or changed surrogate pairs");

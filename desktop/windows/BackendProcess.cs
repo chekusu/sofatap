@@ -15,6 +15,10 @@ internal sealed class BackendProcess : IDisposable
     private bool _disposed;
     internal event Action<ReceiverState>? StateReceived;
     internal event Action? Failed;
+    // Matches ReceiverExit.PortUnavailable in the receiver backend.
+    internal const int PortUnavailableExitCode = 3;
+    /// <summary>Set before Failed is raised when the backend could not open its network port.</summary>
+    internal bool PortUnavailable { get; private set; }
 
     internal void Start(string executable, IEnumerable<string> arguments)
     {
@@ -67,11 +71,24 @@ internal sealed class BackendProcess : IDisposable
         {
             if (!_stopping)
             {
+                PortUnavailable = await ExitedWithPortUnavailableAsync(process);
                 Failed?.Invoke();
                 try { await StopAsync(); }
                 catch (Exception error) when (error is IOException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
             }
         }
+    }
+
+    private static async Task<bool> ExitedWithPortUnavailableAsync(Process process)
+    {
+        // Output closes just before the process exits. Wait briefly for the code;
+        // a backend that is still alive failed for another reason.
+        try
+        {
+            await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(1));
+            return process.ExitCode == PortUnavailableExitCode;
+        }
+        catch (Exception error) when (error is TimeoutException or InvalidOperationException or System.ComponentModel.Win32Exception) { return false; }
     }
 
     private async Task DrainErrorsAsync(Process process)

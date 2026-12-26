@@ -40,9 +40,14 @@ try
     try { await NativeDesktopBridge.RunAsync(app, server, dryRun); }
     finally { input.ReleaseAll(); }
 }
+catch (Exception error) when (ReceiverExit.IsPortUnavailable(error))
+{
+    Console.Error.WriteLine("Sofatap could not open its network port. Another program uses it, or Windows reserved it.");
+    Environment.ExitCode = ReceiverExit.PortUnavailable;
+}
 catch (Exception error) when (error is ArgumentException or InvalidOperationException or IOException or FormatException or System.Text.Json.JsonException or System.Security.Cryptography.CryptographicException)
 {
     // Never dump request bodies, pairing tokens, certificate bytes, or raw framework exceptions.
     Console.Error.WriteLine(error is ArgumentException or InvalidOperationException ? error.Message : "Sofatap could not read its local profile or open its ports. Check file permissions and whether another receiver is running.");
-    Environment.ExitCode = 1;
+    Environment.ExitCode = ReceiverExit.Failure;
 }
