@@ -39,11 +39,24 @@ Windows 的“设置 → 应用 → 启动”或任务管理器仍可禁止 Sofa
 
 从旧版升级时请先从“退出”停止旧接收器，再打开新版。已启用的旧 `SofaTap.lnk` 会在新版首次运行时改为 `SofaTap` 登录项并删除快捷方式，不会启动两次；若旧快捷方式已在 Windows 启动设置中被禁用，新版保持原样，不另行注册。请将完整安装目录放在固定位置；移动后需手动打开一次新版，让登录项更新路径。登录项偏好单独保存在 `%LOCALAPPDATA%\SofaTap\desktop-startup.json`，不会覆盖配对或证书。
 
-安装包保留 `Enable-Autostart.ps1` 和 `Disable-Autostart.ps1`，二者与原生开关使用相同快捷方式和偏好。若系统禁止运行脚本，直接使用原生开关，无需修改执行策略。
+安装包保留 `Enable-Autostart.ps1` 和 `Disable-Autostart.ps1`，二者与原生开关使用相同登录项和偏好。若系统禁止运行脚本，直接使用原生开关，无需修改执行策略。
 
 接收器不会因显示屏切换而主动退出。接收器运行时，即使配对窗口隐藏，手机仍可重连；显式退出、注销或关机会结束当前接收进程。重新打开窗口时会把已不在任何显示屏工作区域内的窗口移回可见位置，不改变显示器布局。真正的 HDMI 切换和重启登录验收仍需在实际 Windows 设备上进行。
 
 实现依据：[Microsoft 的 Windows 启动应用说明](https://support.microsoft.com/en-gb/windows/experience/startup-boot/configure-startup-applications-in-windows)。
+
+## 提示“网络端口 53319 被占用”
+
+接收器固定使用 TCP 53319，已配对的手机也记住了这个端口。提示出现时，可能有其他程序正在使用它；安装了 Hyper-V、WSL 或 Docker 的电脑，也可能在开机时随机保留了包含 53319 的一段端口。后一种情况通常重启电脑即可恢复，但以后仍可能再次出现。
+
+运行 `netsh int ipv4 show excludedportrange protocol=tcp` 可查看保留范围。如果 53319 落在没有 `*` 标记的范围内，可用管理员身份打开 PowerShell，依次运行以下命令，把它固定留给 Sofatap，然后重新打开接收器。WSL 和 Docker 的网络会短暂中断。
+
+```powershell
+net stop winnat
+netsh int ipv4 add excludedportrange protocol=tcp startport=53319 numberofports=1
+netsh int ipv6 add excludedportrange protocol=tcp startport=53319 numberofports=1
+net start winnat
+```
 
 ## 当前限制
 

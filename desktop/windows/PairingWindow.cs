@@ -431,9 +431,11 @@ internal sealed class PairingWindow : Form
         _addresses.Items.Clear();
         _addresses.Enabled = false;
         _updating = false;
-        _status.Text = "接收端连接已中断";
+        _status.Text = _backend.PortUnavailable ? "网络端口 53319 被占用" : "接收端连接已中断";
         _status.IndicatorColor = MintCalm.Attention;
-        ClearQr("请退出并重新打开接收器\n确认完整解压了 Sofatap 安装包");
+        ClearQr(_backend.PortUnavailable
+            ? "其他程序或 Windows 占用了端口\n请重启电脑后再试\n仍然出现时请查看使用说明"
+            : "请退出并重新打开接收器\n确认完整解压了 Sofatap 安装包");
         // The tray is the main status surface while the window is hidden; it must not keep
         // claiming a live connection, and a pending retreat must not hide this failure.
         _connectedRetreat.Stop();

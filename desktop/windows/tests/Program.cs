@@ -126,6 +126,19 @@ if (!OperatingSystem.IsWindows())
             await failingBackend.StopAsync().WaitAsync(TimeSpan.FromSeconds(7));
         }
 
+        foreach (var exitCode in new[] { 1, BackendProcess.PortUnavailableExitCode })
+        {
+            var exitingFixture = Path.Combine(directory, "backend-exit-" + exitCode);
+            await File.WriteAllTextAsync(exitingFixture, "#!/usr/bin/env python3\nimport sys\nsys.exit(" + exitCode + ")\n");
+            File.SetUnixFileMode(exitingFixture, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            using var exitingBackend = new BackendProcess();
+            var reported = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            exitingBackend.Failed += () => reported.TrySetResult(exitingBackend.PortUnavailable);
+            exitingBackend.Start(exitingFixture, []);
+            Check(await reported.Task.WaitAsync(TimeSpan.FromSeconds(5)) == (exitCode == BackendProcess.PortUnavailableExitCode),
+                "backend exit code " + exitCode + " selects the matching failure message");
+        }
+
         var blockedFixture = Path.Combine(directory, "blocked-backend");
         var pidFile = Path.Combine(directory, "blocked.pid");
         await File.WriteAllTextAsync(blockedFixture, "#!/usr/bin/env python3\nimport os,time\nopen(" +
